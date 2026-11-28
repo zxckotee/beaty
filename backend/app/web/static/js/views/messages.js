@@ -5,6 +5,7 @@ import { field, photoPicker, spinner, toast, withBusy } from '../ui.js';
 import { createTokenEditor } from '../token-editor.js';
 
 const KIND_LABELS = {
+  bot_start_returning: 'Приветствие /start',
   booking_confirmed: 'Подтверждение',
   reminder_24h: 'За 24 часа',
   reminder_2h: 'За 2 часа',
@@ -12,6 +13,7 @@ const KIND_LABELS = {
 };
 
 const KIND_HINTS = {
+  bot_start_returning: 'Сообщение клиенту с телефоном при повторном /start в боте салона.',
   booking_confirmed: 'Клиенту сразу после успешной записи.',
   reminder_24h: 'Автоматически за сутки до визита.',
   reminder_2h: 'Автоматически за 2 часа до визита.',
@@ -41,10 +43,10 @@ export async function messagesView({ embedded = false } = {}) {
         'div',
         null,
         h(titleTag, null, 'Напоминания в Telegram'),
-        h('p', { class: 'muted' }, 'Шаблоны напоминаний с переменными, HTML и вложениями для бота.'),
+        h('p', { class: 'muted' }, 'Шаблоны бота: приветствие по /start и напоминания о записи.'),
       ),
     ),
-    h('nav', { class: 'chips scroll messages-kinds', id: 'msg-tabs', 'aria-label': 'Тип напоминания' }),
+    h('nav', { class: 'chips scroll messages-kinds', id: 'msg-tabs', 'aria-label': 'Тип шаблона' }),
     panel,
   );
   panel.append(spinner());
@@ -111,10 +113,11 @@ export async function messagesView({ embedded = false } = {}) {
 
     previewEl = h('div', { class: 'msg-preview-body msg-preview-empty' }, 'Нажмите «Обновить превью» или начните вводить текст');
 
+    const tokenList = (meta?.tokens_by_kind && meta.tokens_by_kind[activeKind]) || meta?.tokens || [];
     const tokenChips = h(
       'div',
       { class: 'chips messages-tokens' },
-      ...(meta?.tokens || []).map(([key, label]) =>
+      ...tokenList.map(([key, label]) =>
         h(
           'button',
           { class: 'chip', type: 'button', onclick: () => editor.insertToken(key), title: `Вставить: ${label}` },
@@ -129,8 +132,11 @@ export async function messagesView({ embedded = false } = {}) {
     const custom = photoPicker({ url: customUrl(tpl), name: 'Вложение', square: true });
     let customUrlStored = customUrl(tpl);
 
-    const photoGrid = h('div', { class: 'messages-photo-grid messages-photo-grid--4' },
-      h('label', { class: 'messages-photo-opt' }, staffPhoto, h('span', { class: 'messages-photo-icon' }, icon('users')), h('span', null, 'Фото мастера')),
+    const attachStart = activeKind === 'bot_start_returning';
+    const photoGrid = h('div', { class: `messages-photo-grid${attachStart ? '' : ' messages-photo-grid--4'}` },
+      ...(attachStart
+        ? []
+        : [h('label', { class: 'messages-photo-opt' }, staffPhoto, h('span', { class: 'messages-photo-icon' }, icon('users')), h('span', null, 'Фото мастера'))]),
       h('label', { class: 'messages-photo-opt' }, coverPhoto, h('span', { class: 'messages-photo-icon' }, icon('globe')), h('span', null, 'Обложка профиля')),
       h(
         'label',
@@ -158,7 +164,7 @@ export async function messagesView({ embedded = false } = {}) {
       withBusy(save, async () => {
         try {
           const slots = [];
-          if (staffPhoto.checked) slots.push('staff');
+          if (!attachStart && staffPhoto.checked) slots.push('staff');
           if (coverPhoto.checked) slots.push('venue_cover');
           if (dgisLocation.checked) slots.push('dgis_location');
           const file = custom.getFile();
@@ -186,7 +192,7 @@ export async function messagesView({ embedded = false } = {}) {
       h('div', { class: 'card pad messages-editor' },
         h('p', { class: 'messages-kind-hint' }, KIND_HINTS[activeKind] || ''),
         field(
-          'Текст напоминания',
+          activeKind === 'bot_start_returning' ? 'Текст приветствия' : 'Текст напоминания',
           editor.el,
           'Поддерживается HTML: <b>, <i>, ссылки. Переменные вставляйте кнопками ниже.',
         ),
@@ -195,7 +201,7 @@ export async function messagesView({ embedded = false } = {}) {
           tokenChips,
         ),
         h('div', { class: 'messages-block' },
-          h('span', { class: 'label' }, 'Вложения к напоминанию'),
+          h('span', { class: 'label' }, activeKind === 'bot_start_returning' ? 'Вложения к приветствию' : 'Вложения к напоминанию'),
           photoGrid,
           locationHint,
         ),
@@ -210,9 +216,11 @@ export async function messagesView({ embedded = false } = {}) {
         h(
           'p',
           { class: 'tiny muted messages-preview-note' },
-          tgWebApp
-            ? 'В Telegram превью обновляется по кнопке «Обновить превью». Пример с тестовыми данными.'
-            : 'Пример с тестовыми данными. Реальный текст зависит от записи.',
+          activeKind === 'bot_start_returning'
+            ? 'В превью — пример имени «Эдвард». В боте подставится имя из профиля клиента.'
+            : tgWebApp
+              ? 'В Telegram превью обновляется по кнопке «Обновить превью». Пример с тестовыми данными.'
+              : 'Пример с тестовыми данными. Реальный текст зависит от записи.',
         ),
       ),
     );

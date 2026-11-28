@@ -31,6 +31,7 @@ class BookingMessageContext:
     staff_photo_url: str | None
     venue_cover_url: str | None
     cancel_message: str = ""
+    client_name: str = ""
 
 
 TOKEN_PREVIEW_CONTEXT = BookingMessageContext(
@@ -45,6 +46,7 @@ TOKEN_PREVIEW_CONTEXT = BookingMessageContext(
     staff_photo_url=None,
     venue_cover_url=None,
     cancel_message="Переносим запись на другое время — напишите в чат салона.",
+    client_name="Эдвард",
 )
 
 DEFAULT_BODIES: dict[str, str] = {
@@ -75,6 +77,7 @@ DEFAULT_BODIES: dict[str, str] = {
         "👤 Мастер: {staff}"
         "{cancel_message_block}"
     ),
+    "bot_start_returning": "Снова здравствуйте, {client_name}!",
 }
 
 
@@ -83,6 +86,7 @@ def render_template(body: str, ctx: BookingMessageContext) -> str:
     local = ctx.start_at.astimezone(tz) if ctx.start_at else None
     cancel_msg = (ctx.cancel_message or "").strip()
     values = {
+        "client_name": (ctx.client_name or "").strip() or "—",
         "service": ctx.service or "—",
         "staff": ctx.staff or "—",
         "address": ctx.address or "адрес уточните у салона",
@@ -226,6 +230,28 @@ async def build_booking_context(session: AsyncSession, booking_id: UUID) -> Book
     )
 
 
+async def build_client_start_context(
+    session: AsyncSession, tenant_id: UUID, *, client_name: str
+) -> BookingMessageContext:
+    tenant = await session.get(Tenant, tenant_id)
+    landing = await session.scalar(select(TenantLanding).where(TenantLanding.tenant_id == tenant_id))
+    branch = await session.scalar(select(Branch).where(Branch.tenant_id == tenant_id).limit(1))
+    dgis_url = landing.dgis_url if landing and landing.dgis_url else ""
+    return BookingMessageContext(
+        service="",
+        staff="",
+        address=(branch.address if branch else None) or "",
+        price="",
+        tenant_name=tenant.name if tenant else "",
+        dgis_url=dgis_url,
+        start_at=None,
+        timezone=branch.timezone if branch else "Europe/Moscow",
+        staff_photo_url=None,
+        venue_cover_url=landing.cover_url if landing else None,
+        client_name=client_name,
+    )
+
+
 async def get_template_body(session: AsyncSession, tenant_id: UUID, kind: str) -> tuple[str, str]:
     tpl = await session.scalar(
         select(NotificationTemplate).where(
@@ -296,6 +322,49 @@ async def resolve_photo_urls(
     return urls
 
 
+def _strip_empty_dgis_links(text: str, ctx: BookingMessageContext) -> str:
+    if not ctx.dgis_url:
+        text = re.sub(r'🗺[^\n]*\n?', "", text)
+        text = re.sub(r'<a href="">[^<]*</a>\n?', "", text)
+    return text
+
+
+async def _location_pin_for_template(
+    session: AsyncSession, tenant_id: UUID, photo_slots: list[Any]
+) -> dict[str, float | str] | None:
+    if not template_includes_dgis_location(photo_slots):
+        return None
+    pin = await resolve_dgis_location_for_tenant(session, tenant_id)
+    if not pin:
+        return None
+    lat, lon, title = pin
+    location_pin: dict[str, float | str] = {"latitude": lat, "longitude": lon}
+    if title:
+        location_pin["title"] = title[:64]
+    return location_pin
+
+
+async def render_bot_start_message(
+    session: AsyncSession,
+    *,
+    tenant_id: UUID,
+    client_name: str,
+    kind: str = "bot_start_returning",
+) -> tuple[str, str, list[str], dict[str, float | str] | None]:
+    ctx = await build_client_start_context(session, tenant_id, client_name=client_name)
+    body, parse_mode = await get_template_body(session, tenant_id, kind)
+    tpl = await session.scalar(
+        select(NotificationTemplate).where(
+            NotificationTemplate.tenant_id == tenant_id, NotificationTemplate.kind == kind
+        )
+    )
+    text = _strip_empty_dgis_links(render_template(body, ctx), ctx)
+    photos = await resolve_photo_urls(session, tenant_id, kind, ctx)
+    slots = list(tpl.photo_slots or []) if tpl else []
+    location_pin = await _location_pin_for_template(session, tenant_id, slots)
+    return text, parse_mode, photos, location_pin
+
+
 async def render_booking_notification(
     session: AsyncSession,
     *,
@@ -312,19 +381,8 @@ async def render_booking_notification(
             NotificationTemplate.tenant_id == tenant_id, NotificationTemplate.kind == kind
         )
     )
-    text = render_template(body, ctx)
+    text = _strip_empty_dgis_links(render_template(body, ctx), ctx)
     photos = await resolve_photo_urls(session, tenant_id, kind, ctx)
-    if not ctx.dgis_url:
-        import re as _re
-
-        text = _re.sub(r'🗺[^\n]*\n?', "", text)
-        text = _re.sub(r"<a href=\"\">[^<]*</a>\n?", "", text)
-    location_pin: dict[str, float | str] | None = None
-    if tpl and template_includes_dgis_location(list(tpl.photo_slots or [])):
-        pin = await resolve_dgis_location_for_tenant(session, tenant_id)
-        if pin:
-            lat, lon, title = pin
-            location_pin = {"latitude": lat, "longitude": lon}
-            if title:
-                location_pin["title"] = title[:64]
+    slots = list(tpl.photo_slots or []) if tpl else []
+    location_pin = await _location_pin_for_template(session, tenant_id, slots)
     return text, parse_mode, photos, location_pin

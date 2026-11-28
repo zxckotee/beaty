@@ -8,13 +8,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_session
 from app.domain.models import NotificationTemplate
 from app.domain.services.message_tokens import DEFAULT_BODIES, TOKEN_PREVIEW_CONTEXT, render_template
-from app.domain.user_labels import message_token_choices
+from app.domain.user_labels import message_token_choices, message_token_choices_for_kind
 from app.web.deps import WebContext, require_manager, writable
 from app.web.uploads import save_image
 
 router = APIRouter(prefix="/api/t/{tenant_public_id}/manager/messages", tags=["messages"])
 
-TEMPLATE_KINDS = ("booking_confirmed", "reminder_24h", "reminder_2h", "booking_cancelled")
+TEMPLATE_KINDS = (
+    "bot_start_returning",
+    "booking_confirmed",
+    "reminder_24h",
+    "reminder_2h",
+    "booking_cancelled",
+)
 
 class TemplatePatch(BaseModel):
     body: str = Field(default="", max_length=8000)
@@ -30,7 +36,12 @@ class PreviewIn(BaseModel):
 @router.get("/meta")
 async def template_meta(ctx: WebContext = Depends(require_manager)) -> dict[str, object]:
     writable(ctx)
-    return {"kinds": TEMPLATE_KINDS, "tokens": message_token_choices(), "defaults": DEFAULT_BODIES}
+    return {
+        "kinds": TEMPLATE_KINDS,
+        "tokens": message_token_choices(),
+        "tokens_by_kind": {k: message_token_choices_for_kind(k) for k in TEMPLATE_KINDS},
+        "defaults": DEFAULT_BODIES,
+    }
 
 
 @router.get("")

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.active_role import UI_ROLE_LABELS, available_ui_roles, read_stored_ui_role, resolve_active_ui_role
 from app.bot.client.states import ClientOnboarding
+from app.bot.common.template_media import send_template_media_extras
 from app.bot.filters.roles import is_manager
 from app.bot.keyboards.builders import contact_request_keyboard, tenant_reply_keyboard
 from app.bot.miniapp import bot_chat_write_enabled
@@ -19,6 +20,7 @@ from app.domain.services.client_onboarding_service import (
     complete_client_onboarding,
     ensure_user_account,
 )
+from app.domain.services.message_tokens import render_bot_start_message
 from app.domain.services.team_invite_service import accept_invite, parse_invite_token
 from app.domain.services.web_auth_service import (
     LOGIN_PREFIX,
@@ -132,9 +134,19 @@ async def cmd_start(
             await state.update_data(promo_code=start_param[6:])
 
     if client_profile and client_has_phone(client_profile):
-        greeting = f"Снова здравствуйте! {tenant.name}"
+        display_name = (client_profile.name or "").strip() or (
+            message.from_user.full_name if message.from_user else "Клиент"
+        )
+        text, parse_mode, photo_urls, location_pin = await render_bot_start_message(
+            db_session,
+            tenant_id=tenant.id,
+            client_name=display_name,
+        )
+        answer_kwargs: dict[str, object] = {}
+        if parse_mode:
+            answer_kwargs["parse_mode"] = parse_mode
         await message.answer(
-            greeting,
+            text,
             reply_markup=_reply_menu(
                 roles,
                 staff_member,
@@ -142,7 +154,15 @@ async def cmd_start(
                 active_ui_role=active_ui_role,
                 can_switch_ui_role=can_switch_ui_role,
             ),
+            **answer_kwargs,
         )
+        if photo_urls or location_pin:
+            await send_template_media_extras(
+                message.bot,
+                message.chat.id,
+                photo_urls=photo_urls,
+                location_pin=location_pin,
+            )
         if (
             start_param
             and not invite_token
