@@ -20,6 +20,7 @@ BOOKING_STATUS_LABELS: dict[str, str] = {
 }
 
 MESSAGE_TOKEN_LABELS: dict[str, str] = {
+    "client_name": "Имя клиента",
     "service": "Услуга",
     "date": "Дата",
     "time": "Время",
@@ -34,6 +35,13 @@ MESSAGE_TOKEN_LABELS: dict[str, str] = {
 }
 
 MESSAGE_TOKEN_ORDER: tuple[str, ...] = tuple(MESSAGE_TOKEN_LABELS.keys())
+
+BOT_START_RETURNING_TOKEN_ORDER: tuple[str, ...] = (
+    "client_name",
+    "tenant_name",
+    "address",
+    "dgis_url",
+)
 
 
 def staff_roles_display(roles: list[str] | None) -> str:
@@ -60,3 +68,9 @@ def booking_status_display(status: str | None) -> str:
 
 def message_token_choices() -> list[tuple[str, str]]:
     return [(key, MESSAGE_TOKEN_LABELS[key]) for key in MESSAGE_TOKEN_ORDER]
+
+
+def message_token_choices_for_kind(kind: str) -> list[tuple[str, str]]:
+    if kind == "bot_start_returning":
+        return [(key, MESSAGE_TOKEN_LABELS[key]) for key in BOT_START_RETURNING_TOKEN_ORDER]
+    return message_token_choices()
