@@ -20,7 +20,6 @@ BOOKING_STATUS_LABELS: dict[str, str] = {
 }
 
 MESSAGE_TOKEN_LABELS: dict[str, str] = {
-    "client_name": "Имя клиента",
     "service": "Услуга",
     "date": "Дата",
     "time": "Время",
@@ -29,6 +28,7 @@ MESSAGE_TOKEN_LABELS: dict[str, str] = {
     "address": "Адрес",
     "price": "Цена",
     "tenant_name": "Салон",
+    "client_name": "Имя клиента",
     "dgis_url": "Ссылка 2ГИС",
     "cancel_message": "Сообщение салона при отмене",
     "cancel_message_block": "Абзац с сообщением (авто)",
