@@ -77,7 +77,13 @@ DEFAULT_BODIES: dict[str, str] = {
         "👤 Мастер: {staff}"
         "{cancel_message_block}"
     ),
-    "bot_start_returning": "Снова здравствуйте, {client_name}!",
+    "bot_start_returning": (
+        "👋 <b>Рады вас видеть, {client_name}!</b>\n\n"
+        "Бот салона <b>{tenant_name}</b> — запись на услуги, «Мои записи» и напоминания о визите в Telegram.\n\n"
+        "📍 {address}\n"
+        "🗺 <a href=\"{dgis_url}\">Маршрут в 2ГИС</a>\n\n"
+        "Нажмите «Открыть» или выберите действие в меню ниже 👇"
+    ),
 }
 
 

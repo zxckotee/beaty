@@ -49,7 +49,8 @@ def test_render_template_substitutes_tokens():
 def test_render_bot_start_default_body():
     text = render_template(DEFAULT_BODIES["bot_start_returning"], TOKEN_PREVIEW_CONTEXT)
     assert "Эдвард" in text
-    assert "Снова здравствуйте" in text
+    assert "Beauty Studio" in text
+    assert "👋" in text
 
 
 def test_render_unknown_token_left_intact():
