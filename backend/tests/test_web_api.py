@@ -1,19 +1,18 @@
 """HTTP-level checks of the web cabinet: role permissions and the client booking flow."""
 
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from datetime import UTC, datetime, timedelta
-
 from app.domain.models import StaffMember, UserAccount
-from app.domain.subscription_policy import INTRO_ACTIVE
 from app.domain.services.card_service import ServiceLink, create_service, set_specialist_services
 from app.domain.services.provisioning import create_tenant_for_owner
 from app.domain.services.schedule_service import ensure_default_schedule
+from app.domain.subscription_policy import INTRO_ACTIVE
 from app.web.main import app
 from tests.conftest import next_open_weekday_moscow, random_telegram_id, tomorrow_at
 
