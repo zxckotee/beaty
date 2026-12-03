@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import httpx
@@ -82,7 +82,7 @@ async def create_payment(
             headers=headers,
         )
         resp.raise_for_status()
-        return resp.json()
+        return cast(dict[str, Any], resp.json())
 
 
 async def create_intro_payment(
@@ -127,7 +127,7 @@ async def create_monthly_payment(
                 headers=headers,
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(dict[str, Any], resp.json())
     return await create_payment(
         amount_cents=MONTHLY_PRICE_CENTS,
         description=MONTHLY_RECEIPT_LABEL,
