@@ -33,19 +33,19 @@ from app.domain.models import StaffMember, Tenant
 from app.web.routes import (
     analytics,
     auth,
+    billing_webhook,
     client,
     client_chat,
     docs_api,
     landing,
     manager,
-    billing_webhook,
-    subscription,
     messages,
     platform_auth,
     reviews,
     schedule,
     site_root,
     staff_schedule,
+    subscription,
     test_login,
 )
 from app.web.uploads import media_root
