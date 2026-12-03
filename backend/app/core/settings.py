@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     dgis_firmsonmap_embed: bool = True
     dgis_firmsonmap_probe: bool = True
 
+    yookassa_shop_id: str = ""
+    yookassa_secret_key: str = ""
+    yookassa_webhook_secret: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

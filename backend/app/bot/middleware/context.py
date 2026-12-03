@@ -87,10 +87,8 @@ class BotContextMiddleware(BaseMiddleware):
             data["active_ui_role"] = active_ui_role
             data["available_ui_roles"] = ui_available
             data["can_switch_ui_role"] = len(ui_available) > 1
-            data["subscription_read_only"] = tenant.subscription_status in {
-                "expired",
-                "suspended",
-                "cancelled",
-            }
+            from app.domain.subscription_policy import subscription_is_read_only
+
+            data["subscription_read_only"] = subscription_is_read_only(tenant.subscription_status)
 
             return await handler(event, data)

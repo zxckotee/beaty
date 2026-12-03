@@ -19,6 +19,7 @@ async def platform_docs() -> dict:
         "legal_links": [
             {"href": "/legal/privacy", "label": "Политика конфиденциальности"},
             {"href": "/legal/offer", "label": "Оферта для салонов"},
+            {"href": "/legal/requisites", "label": "Реквизиты и тариф"},
             {"href": "/legal/pd-processing", "label": "Поручение на обработку ПДн"},
         ],
         "landing_url": platform_landing_url(),

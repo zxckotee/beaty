@@ -54,3 +54,6 @@ def test_platform_docs_api_and_page() -> None:
     assert r.status_code == 200
     assert "152-ФЗ" in r.text
     assert "legal-article" in r.text
+    req = client.get("/legal/requisites")
+    assert req.status_code == 200
+    assert "326920000027488" in req.text

@@ -38,6 +38,8 @@ from app.web.routes import (
     docs_api,
     landing,
     manager,
+    billing_webhook,
+    subscription,
     messages,
     platform_auth,
     reviews,
@@ -153,6 +155,7 @@ async def domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
     return JSONResponse({"detail": str(exc), "code": type(exc).__name__}, status_code=status)
 
 
+app.include_router(billing_webhook.router)
 app.include_router(site_root.router)
 app.include_router(platform_auth.router)
 app.include_router(docs_api.platform_docs_router)
@@ -163,6 +166,7 @@ app.include_router(auth.router)
 app.include_router(schedule.router)
 app.include_router(analytics.router)
 app.include_router(manager.router)
+app.include_router(subscription.router)
 app.include_router(staff_schedule.router)
 app.include_router(client.router)
 app.include_router(landing.public_router)

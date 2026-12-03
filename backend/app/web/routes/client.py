@@ -146,6 +146,14 @@ async def create_booking(
     ctx: WebContext = Depends(require_auth),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, object]:
+    from app.domain.subscription_policy import clients_may_book
+
+    tenant = ctx.tenant
+    if not clients_may_book(tenant.subscription_status):
+        raise HTTPException(
+            status_code=402,
+            detail="booking unavailable; salon subscription inactive",
+        )
     tenant = writable(ctx)
     assert ctx.user is not None
     needs_profile = ctx.client is None or len(normalize_phone(ctx.client.phone or "")) < 10
