@@ -50,6 +50,12 @@ async def scheduler_loop(interval_seconds: int = 60) -> None:
                 from app.workers.webhook_health import check_tenant_webhooks
 
                 await check_tenant_webhooks()
+            if tick % 60 == 5:
+                from app.workers.subscription_jobs import run_subscription_daily_pass
+
+                sub = await run_subscription_daily_pass()
+                if sub:
+                    logger.info("subscription daily pass updated=%s", sub)
         except Exception:
             logger.exception("scheduler iteration failed")
         await asyncio.sleep(interval_seconds)

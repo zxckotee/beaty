@@ -1,6 +1,7 @@
 """HTTP-level checks of the web cabinet: role permissions and the client booking flow."""
 
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -11,6 +12,7 @@ from app.domain.models import StaffMember, UserAccount
 from app.domain.services.card_service import ServiceLink, create_service, set_specialist_services
 from app.domain.services.provisioning import create_tenant_for_owner
 from app.domain.services.schedule_service import ensure_default_schedule
+from app.domain.subscription_policy import INTRO_ACTIVE
 from app.web.main import app
 from tests.conftest import next_open_weekday_moscow, random_telegram_id, tomorrow_at
 
@@ -33,6 +35,10 @@ async def salon(session: AsyncSession) -> Salon:
     tenant = await create_tenant_for_owner(
         session, owner_telegram_id=s.owner_tg, business_name="Web salon", owner_display_name="Owner"
     )
+    now = datetime.now(UTC)
+    tenant.subscription_status = INTRO_ACTIVE
+    tenant.current_period_start = now
+    tenant.current_period_end = now + timedelta(days=14)
     svc = await create_service(session, tenant=tenant, name="Cut", price_cents=100000, duration_minutes=45)
     user = UserAccount(telegram_user_id=s.specialist_tg)
     session.add(user)

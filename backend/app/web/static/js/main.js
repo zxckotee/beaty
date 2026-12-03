@@ -2,7 +2,7 @@ import { api, friendly, tenantId } from './api.js';
 import { isTelegramWebApp, prepareTelegramChrome, telegramInitData } from './telegram.js';
 import { brandMark, clear, h, icon } from './util.js';
 import { applyTheme, resolveInitialTheme, themeToggleButton } from './theme.js';
-import { isManager, isSpecialist, loadInfo, loadMe, store } from './store.js';
+import { isManager, isOwner, isSpecialist, loadInfo, loadMe, store } from './store.js';
 import { toast } from './ui.js';
 import { loginView } from './views/login.js';
 import { dayView } from './views/day.js';
@@ -17,6 +17,7 @@ import { homeView } from './views/home.js?v=23';
 import { messagesView } from './views/messages.js';
 import { chatsView } from './views/chats.js';
 import { docsView } from './views/docs.js';
+import { subscriptionView } from './views/subscription.js';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -27,6 +28,7 @@ const NAV = {
     { route: 'dashboard', label: 'Дашборд', icon: 'calendar' },
     { route: 'home', label: 'Профиль', icon: 'globe' },
     { route: 'chats', label: 'Чаты', icon: 'chat' },
+    { route: 'subscription', label: 'Подписка', icon: 'list', ownerOnly: true },
   ],
   specialist: [
     { route: 'home', label: 'Профиль', icon: 'globe' },
@@ -52,6 +54,7 @@ const ROUTES = {
   book: { roles: ['client'], view: (sub) => bookView(sub) },
   mine: { roles: ['client'], needsAuth: true, view: () => mineView() },
   docs: { roles: ['manager', 'specialist', 'client'], view: () => docsView() },
+  subscription: { roles: ['manager'], view: () => subscriptionView() },
   login: { roles: ['client', 'manager', 'specialist'], view: () => loginView(() => navigate(defaultRoute())) },
 };
 
@@ -122,7 +125,10 @@ function header(route, sub = '') {
       h('a', { class: 'btn sm primary', href: '#/book' }, 'Записаться'),
     );
   }
-  const items = NAV[activeRole()] || NAV.client;
+  let items = NAV[activeRole()] || NAV.client;
+  if (activeRole() === 'manager') {
+    items = items.filter((i) => !i.ownerOnly || isOwner());
+  }
   const me = store.me;
   const nav = h(
     'nav',
@@ -167,7 +173,10 @@ function header(route, sub = '') {
 
 function bottomNav(route, sub = '') {
   if (isHomeGuest(route)) return null;
-  const items = NAV[activeRole()] || NAV.client;
+  let items = NAV[activeRole()] || NAV.client;
+  if (activeRole() === 'manager') {
+    items = items.filter((i) => !i.ownerOnly || isOwner());
+  }
   return h(
     'nav',
     { class: 'nav-bottom', 'aria-label': 'Разделы' },
@@ -223,7 +232,19 @@ async function render() {
   const main = h('main', { class: route === 'home' ? 'main main--profile' : 'main', id: 'main' });
   const nav = bottomNav(route, sub);
   clear(app).append(h('div', { class: shellCls.join(' ') }, header(route, sub), main, nav));
-  if (store.info && store.info.read_only) main.append(h('div', { class: 'banner' }, 'Подписка неактивна: сервис работает в режиме просмотра.'));
+  if (store.info?.subscription_banner) {
+    const b = store.info.subscription_banner;
+    main.append(
+      h(
+        'div',
+        { class: `banner banner--${b.level || 'warning'}` },
+        b.text,
+        b.cta_route ? h('a', { class: 'btn sm', href: `#/${b.cta_route}` }, 'Подписка') : null,
+      ),
+    );
+  } else if (store.info && store.info.read_only) {
+    main.append(h('div', { class: 'banner' }, 'Подписка неактивна: сервис работает в режиме просмотра.'));
+  }
   try {
     const node = await def.view(sub);
     if (token !== renderToken) {

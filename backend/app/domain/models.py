@@ -72,7 +72,13 @@ class Tenant(Base):
     default_schedule_rule_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("schedule_rule.id", ondelete="SET NULL"), nullable=True
     )
-    subscription_status: Mapped[str] = mapped_column(String(32), default="trial")
+    subscription_status: Mapped[str] = mapped_column(String(32), default="pending_payment")
+    current_period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    current_period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    grace_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    autopay_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    yookassa_payment_method_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    card_last4: Mapped[str | None] = mapped_column(String(4), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -490,6 +496,9 @@ class PlatformInvoice(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenant.id", ondelete="CASCADE"), index=True)
     amount_cents: Mapped[int] = mapped_column(BigInteger, default=0)
+    payment_kind: Mapped[str] = mapped_column(String(32), default="manual")
+    yookassa_payment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    receipt_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="pending")
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

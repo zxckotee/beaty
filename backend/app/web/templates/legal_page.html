@@ -33,7 +33,7 @@
           <h1>{{ doc.title }}</h1>
           <p class="legal-meta">
             Редакция от {{ doc.effective_date }}. Оператор платформы Beaty-Welcome:
-            {{ operator.name }}, ИНН {{ operator.inn }}, {{ operator.address }}.
+            {{ operator.name }}, ИНН {{ operator.inn }}{% if operator.ogrnip %}, ОГРНИП {{ operator.ogrnip }}{% endif %}, {{ operator.address }}.
           </p>
         </header>
         {% if doc.intro %}

@@ -21,7 +21,9 @@ from app.domain.models import Branch, Tenant
 from app.domain.services.cell_service import get_default_branch, work_day_hours
 from app.domain.services.client_service import get_or_create_user_account, upsert_client_profile
 from app.domain.services.landing_service import get_or_create_landing
+from app.domain.services.subscription_banner import subscription_web_banner
 from app.domain.services.web_auth_service import create_login_request, poll_login, start_param_for
+from app.domain.subscription_policy import subscription_is_read_only
 from app.web.deps import WebContext, cookie_name, get_context, get_tenant, require_auth, writable
 from app.web.dev_login import resolve_telegram_user_id
 from app.web.ratelimit import limit_by_ip
@@ -72,7 +74,9 @@ async def _tenant_info(session: AsyncSession, tenant: Tenant) -> dict[str, objec
         "grid_step_minutes": int((tenant.rules or {}).get("grid_step_minutes", 30)),
         "avatar_url": landing.avatar_url,
         **({"dev_login": True} if dev_login_enabled() else {}),
-        "read_only": tenant.subscription_status in {"expired", "suspended", "cancelled"},
+        "read_only": subscription_is_read_only(tenant.subscription_status),
+        "subscription_status": tenant.subscription_status,
+        "subscription_banner": subscription_web_banner(tenant),
     }
 
 
