@@ -59,7 +59,8 @@ async def create_payment(
     }
     if save_payment_method:
         body["save_payment_method"] = True
-    if customer_email:
+    settings = get_settings()
+    if customer_email and settings.yookassa_classic_receipt_in_api:
         body["receipt"] = {
             "customer": {"email": customer_email},
             "items": [

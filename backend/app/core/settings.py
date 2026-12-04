@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     yookassa_shop_id: str = ""
     yookassa_secret_key: str = ""
     yookassa_webhook_secret: str = ""
+    # True: блок receipt в API (УСН + «Чеки от ЮKassa»). False: ИП на НПД, чеки через «Мой налог».
+    yookassa_classic_receipt_in_api: bool = False
 
 
 @lru_cache

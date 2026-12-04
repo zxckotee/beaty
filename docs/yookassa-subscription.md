@@ -1,5 +1,7 @@
 # ЮKassa: подключение подписки Beaty-Welcome
 
+**ИП на НПД** (чеки не через «Чеки от ЮKassa»): пошагово и текст в поддержку — **[yookassa-ip-npd.md](yookassa-ip-npd.md)**.
+
 ## Продукты в кассе
 
 | Код в metadata | Сумма | Номенклатура в чеке |
@@ -22,6 +24,7 @@
 - `YOOKASSA_SHOP_ID`
 - `YOOKASSA_SECRET_KEY`
 - `YOOKASSA_WEBHOOK_SECRET` (опционально, для проверки источника)
+- `YOOKASSA_CLASSIC_RECEIPT_IN_API` — `false` для ИП на НПД (по умолчанию), `true` для УСН с чеками в API
 
 ## Webhook
 
