@@ -11,6 +11,7 @@ from app.core.db import get_session
 from app.core.settings import get_settings
 from app.core.telegram_auth import verify_telegram_login_widget
 from app.domain.services.client_service import get_or_create_user_account
+from app.domain.services.platform_admin_service import sync_platform_admin_flags
 from app.domain.services.provisioning import find_owned_tenant_for_telegram_user
 from app.web.ratelimit import limit_by_ip
 from app.web.routes.auth import _set_session_cookie
@@ -47,6 +48,7 @@ async def platform_telegram_login(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     account = await get_or_create_user_account(session, body.id)
+    await sync_platform_admin_flags(session, account, body.username)
     tenant = await find_owned_tenant_for_telegram_user(session, body.id)
     if tenant is None:
         await session.commit()

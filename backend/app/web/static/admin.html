@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <script src="/static/js/platform-theme-boot.js?v=1"></script>
+    <title>Beaty — админка платформы</title>
+    <link rel="icon" type="image/png" href="/static/img/beaty-logo.png?v=4" />
+    <link rel="stylesheet" href="/static/css/platform.css?v=10" />
+    <link rel="stylesheet" href="/static/css/admin.css?v=1" />
+  </head>
+  <body class="admin-body">
+    <header class="admin-header">
+      <a class="platform-brand" href="/admin/">
+        <img src="/static/img/beaty-logo.png?v=4" width="36" height="36" alt="" />
+        <span>Beaty Admin</span>
+      </a>
+      <nav class="admin-tabs" id="admin-tabs" hidden>
+        <button type="button" class="admin-tab active" data-tab="parser">Парсер 2ГИС</button>
+        <button type="button" class="admin-tab" data-tab="tenants">Салоны</button>
+      </nav>
+      <div id="admin-user" class="admin-user" hidden></div>
+    </header>
+
+    <main class="admin-main">
+      <section id="admin-login" class="admin-panel admin-login-panel">
+        <h1>Платформенная админка</h1>
+        <p class="muted">Вход только для операторов с <code>is_admin</code>. Первый доступ: @zad1ra_b0b после входа через Telegram.</p>
+        <div id="admin-tg-login" class="platform-tg-login" aria-label="Войти через Telegram"></div>
+      </section>
+
+      <section id="tab-parser" class="admin-panel" hidden>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h2>Новое задание</h2>
+            <form id="job-form" class="admin-form">
+              <label class="admin-label">Города</label>
+              <div id="city-checks" class="admin-check-grid"></div>
+              <label class="admin-label">Запросы</label>
+              <div id="query-checks" class="admin-check-grid"></div>
+              <input class="input" id="custom-query" type="text" placeholder="Свой запрос (опционально)" />
+              <div class="admin-row">
+                <label>Страниц на запрос <input class="input sm" id="max-pages" type="number" min="1" max="10" value="2" /></label>
+                <label>Пауза, мс <input class="input sm" id="delay-ms" type="number" min="300" max="10000" value="1200" /></label>
+              </div>
+              <button class="btn primary" type="submit">Запустить парсер</button>
+            </form>
+          </div>
+          <div class="admin-card">
+            <h2>Задания</h2>
+            <div id="jobs-list" class="admin-table-wrap"></div>
+          </div>
+        </div>
+        <div class="admin-card admin-leads-card">
+          <div class="admin-leads-toolbar">
+            <h2>Лиды без своего сайта</h2>
+            <div class="admin-row">
+              <input class="input" id="lead-search" type="search" placeholder="Поиск…" />
+              <select class="input sm" id="filter-city"><option value="">Все города</option></select>
+              <select class="input sm" id="filter-status">
+                <option value="">Все статусы</option>
+                <option value="new">new</option>
+                <option value="review">review</option>
+                <option value="contacted">contacted</option>
+                <option value="rejected">rejected</option>
+                <option value="converted">converted</option>
+              </select>
+              <a class="btn ghost sm" id="export-csv" href="#">CSV</a>
+            </div>
+          </div>
+          <div id="leads-list" class="admin-leads-grid"></div>
+          <div class="admin-pagination">
+            <button class="btn ghost sm" type="button" id="leads-prev">Назад</button>
+            <span id="leads-page-info" class="muted"></span>
+            <button class="btn ghost sm" type="button" id="leads-next">Вперёд</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-tenants" class="admin-panel" hidden>
+        <div class="admin-card">
+          <h2>Салоны на платформе</h2>
+          <div id="tenants-list" class="admin-table-wrap"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      window.onAdminTelegramAuth = function (user) {
+        window.__adminPendingTg = user;
+        window.dispatchEvent(new CustomEvent('admin-tg-auth', { detail: user }));
+      };
+    </script>
+    <script type="module" src="/static/js/admin.js?v=1"></script>
+  </body>
+</html>

@@ -56,6 +56,12 @@ async def scheduler_loop(interval_seconds: int = 60) -> None:
                 sub = await run_subscription_daily_pass()
                 if sub:
                     logger.info("subscription daily pass updated=%s", sub)
+            if tick % 2 == 0:
+                from app.workers.dgis_scrape_jobs import process_queued_scrape_jobs
+
+                jobs = await process_queued_scrape_jobs()
+                if jobs:
+                    logger.info("dgis scrape jobs processed=%s", jobs)
         except Exception:
             logger.exception("scheduler iteration failed")
         await asyncio.sleep(interval_seconds)
