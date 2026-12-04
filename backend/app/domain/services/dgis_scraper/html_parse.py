@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from urllib.parse import quote, unquote
 
 from app.domain.services.dgis_scraper.website import classify_website, extract_urls_from_html
+from app.domain.services.dgis_scraper.cities import QUERY_RUBRIC_MAP, normalize_query_key
 from app.domain.services.dgis_url import parse_dgis_url
 
 _FIRM_HREF = re.compile(r"(?:/firm/|firm/)(\d{8,22})", re.IGNORECASE)
@@ -46,11 +47,27 @@ def extract_firm_ids_from_search_html(html: str) -> list[str]:
     return order
 
 
+def rubric_search_url(city_slug: str, latin_slug: str, rubric_id: str, page: int = 1) -> str:
+    base = f"https://2gis.ru/{city_slug}/search/{latin_slug}/rubricId/{rubric_id}"
+    if page <= 1:
+        return base
+    return f"{base}/page/{page}"
+
+
 def search_url(city_slug: str, query: str, page: int = 1) -> str:
     q = quote(query)
     if page <= 1:
         return f"https://2gis.ru/{city_slug}/search/{q}"
     return f"https://2gis.ru/{city_slug}/search/{q}/page/{page}"
+
+
+def search_url_for_query(city_slug: str, query: str, page: int = 1) -> str:
+    """Prefer rubricId listing when preset is mapped (stable on server vs Cyrillic)."""
+    mapped = QUERY_RUBRIC_MAP.get(normalize_query_key(query))
+    if mapped:
+        latin_slug, rubric_id = mapped
+        return rubric_search_url(city_slug, latin_slug, rubric_id, page)
+    return search_url(city_slug, query, page)
 
 
 def firm_page_url(city_slug: str, firm_id: str) -> str:
