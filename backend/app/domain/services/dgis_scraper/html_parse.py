@@ -10,7 +10,7 @@ from urllib.parse import quote, unquote
 from app.domain.services.dgis_scraper.website import classify_website, extract_urls_from_html
 from app.domain.services.dgis_url import parse_dgis_url
 
-_FIRM_HREF = re.compile(r"/firm/(\d{10,20})", re.IGNORECASE)
+_FIRM_HREF = re.compile(r"(?:/firm/|firm/)(\d{8,22})", re.IGNORECASE)
 _PHONE = re.compile(r"tel:([+\d][\d\s\-()]{8,})")
 _JSON_LD = re.compile(
     r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',

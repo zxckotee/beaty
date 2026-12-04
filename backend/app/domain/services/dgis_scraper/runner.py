@@ -120,6 +120,18 @@ async def run_scrape_job(session: AsyncSession, job_id: uuid.UUID) -> None:
         if job and job.status != "cancelled":
             job.status = "completed"
             job.finished_at = datetime.now(UTC)
+            if job.firms_seen == 0 and not job.error_message:
+                job.error_message = (
+                    "Карточки в выдаче не найдены: 2ГИС не отдал HTML с фирмами "
+                    "(блокировка IP, капча или недоступность с сервера). "
+                    "Проверьте egress воркера и повторите с большей паузой."
+                )
+            elif job.firms_seen > 0 and job.leads_saved == 0 and not job.error_message:
+                job.error_message = (
+                    f"Обработано карточек: {job.firms_seen}. "
+                    f"Без сайта не найдено (пропущено с сайтом/агрегатором: {job.skipped_has_site}). "
+                    "Это нормально, если в городе мало целевых ICP."
+                )
             await session.commit()
     except Exception as exc:
         logger.exception("scrape job %s failed", job_id)
