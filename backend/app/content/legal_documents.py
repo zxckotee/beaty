@@ -8,7 +8,9 @@ from typing import Any
 OPERATOR_NAME = "ИП Черниенко М.А."
 OPERATOR_INN = "920002708332"
 OPERATOR_OGRNIP = "326920000027488"
-OPERATOR_ADDRESS = "350000, г. Краснодар, ул. Старокубанская, д. 119, кв. 44"
+OPERATOR_ADDRESS = (
+    "350000, г. Краснодар, ул. Ставропольская, д. 149, стр. О, корп. 2, комн. 449"
+)
 OPERATOR_EMAIL = "support@betwelc.ru"
 OPERATOR_CONTACT = "Telegram @beaty_welcome_agent, e-mail support@betwelc.ru"
 SUBSCRIPTION_INTRO_PRICE_RUB = 1
