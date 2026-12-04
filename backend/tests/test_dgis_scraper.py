@@ -35,3 +35,9 @@ def test_classify_dikidi():
     wc = classify_website(["https://dikidi.net/12345"])
     assert wc.has_own_website is True
     assert wc.reason == "aggregator"
+
+
+def test_classify_vk_only_not_own_site():
+    wc = classify_website(["https://vk.ru/salon_example", "https://wa.me/79001234567"])
+    assert wc.has_own_website is False
+    assert wc.reason == "social_only"

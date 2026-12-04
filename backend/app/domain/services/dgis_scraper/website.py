@@ -10,6 +10,7 @@ _SOCIAL = (
     "instagram.com",
     "instagr.am",
     "vk.com",
+    "vk.ru",
     "vk.me",
     "t.me",
     "telegram.me",
@@ -36,6 +37,13 @@ _AGGREGATORS = (
     "go.2gis",
 )
 _SKIP_SCHEMES = ("tel:", "mailto:", "javascript:")
+_IGNORE_HOSTS = (
+    "otello.ru",
+    "help.2gis.com",
+    "help.2gis.ru",
+    "redirect.2gis.com",
+    "account.2gis.com",
+)
 
 
 @dataclass(frozen=True)
@@ -81,6 +89,8 @@ def classify_website(urls: list[str]) -> WebsiteClassification:
     for u in urls:
         host = _host(u)
         if not host or "2gis." in host:
+            continue
+        if any(host == h or host.endswith("." + h) for h in _IGNORE_HOSTS):
             continue
         external.append(u)
 

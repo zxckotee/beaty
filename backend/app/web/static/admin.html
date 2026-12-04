@@ -8,9 +8,10 @@
     <title>Beaty — админка платформы</title>
     <link rel="icon" type="image/png" href="/static/img/beaty-logo.png?v=4" />
     <link rel="stylesheet" href="/static/css/platform.css?v=10" />
-    <link rel="stylesheet" href="/static/css/admin.css?v=1" />
+    <link rel="stylesheet" href="/static/css/admin.css?v=3" />
   </head>
   <body class="admin-body">
+    <div class="admin-bg" aria-hidden="true"></div>
     <header class="admin-header">
       <a class="platform-brand" href="/admin/">
         <img src="/static/img/beaty-logo.png?v=4" width="36" height="36" alt="" />
@@ -26,49 +27,59 @@
     <main class="admin-main">
       <section id="admin-login" class="admin-panel admin-login-panel">
         <h1>Платформенная админка</h1>
-        <p class="muted">Вход только для операторов с <code>is_admin</code>. Первый доступ: @zad1ra_b0b после входа через Telegram.</p>
+        <p class="admin-sub">Вход для операторов платформы (Telegram).</p>
         <div id="admin-tg-login" class="platform-tg-login" aria-label="Войти через Telegram"></div>
       </section>
 
       <section id="tab-parser" class="admin-panel" hidden>
+        <div id="stats-strip" class="admin-stats"></div>
+        <div id="probe-banner" class="admin-probe" hidden></div>
+
         <div class="admin-grid">
-          <div class="admin-card">
+          <div class="admin-card admin-card--form">
+            <button type="button" class="admin-city-preset btn ghost sm" id="city-select-popular">Популярные города</button>
             <h2>Новое задание</h2>
+            <p class="admin-hint">Ищем салоны красоты <strong>без своего сайта</strong> (только соцсети / без ссылки — попадают в лиды).</p>
             <form id="job-form" class="admin-form">
               <label class="admin-label">Города</label>
-              <div id="city-checks" class="admin-check-grid"></div>
+              <div id="city-checks" class="admin-chip-grid"></div>
               <label class="admin-label">Запросы</label>
-              <div id="query-checks" class="admin-check-grid"></div>
+              <div id="query-checks" class="admin-chip-grid admin-chip-grid--tall"></div>
               <input class="input" id="custom-query" type="text" placeholder="Свой запрос (опционально)" />
-              <div class="admin-row">
-                <label>Страниц на запрос <input class="input sm" id="max-pages" type="number" min="1" max="10" value="2" /></label>
-                <label>Пауза, мс <input class="input sm" id="delay-ms" type="number" min="300" max="10000" value="1200" /></label>
+              <div class="admin-row admin-row--limits">
+                <label class="admin-limit">Страниц <input class="input sm" id="max-pages" type="number" min="1" max="10" value="2" /></label>
+                <label class="admin-limit">Пауза, мс <input class="input sm" id="delay-ms" type="number" min="300" max="10000" value="1500" /></label>
               </div>
-              <button class="btn primary" type="submit">Запустить парсер</button>
+              <button class="btn primary admin-submit" type="submit">Запустить парсер</button>
             </form>
           </div>
           <div class="admin-card">
             <h2>Задания</h2>
-            <div id="jobs-list" class="admin-table-wrap"></div>
+            <div id="jobs-list" class="admin-jobs-list"></div>
           </div>
         </div>
+
         <div class="admin-card admin-leads-card">
           <div class="admin-leads-toolbar">
-            <h2>Лиды без своего сайта</h2>
-            <div class="admin-row">
-              <input class="input" id="lead-search" type="search" placeholder="Поиск…" />
+            <div>
+              <h2>Лиды без своего сайта</h2>
+              <p class="admin-hint">Название, телефон, адрес и ссылка на 2ГИС — всё для холодного аутрича.</p>
+            </div>
+            <div class="admin-row admin-filters">
+              <input class="input" id="lead-search" type="search" placeholder="Поиск по названию или адресу…" />
               <select class="input sm" id="filter-city"><option value="">Все города</option></select>
               <select class="input sm" id="filter-status">
                 <option value="">Все статусы</option>
-                <option value="new">new</option>
-                <option value="review">review</option>
-                <option value="contacted">contacted</option>
-                <option value="rejected">rejected</option>
-                <option value="converted">converted</option>
+                <option value="new">Новый</option>
+                <option value="review">На проверке</option>
+                <option value="contacted">Связались</option>
+                <option value="rejected">Отказ</option>
+                <option value="converted">Клиент</option>
               </select>
-              <a class="btn ghost sm" id="export-csv" href="#">CSV</a>
+              <a class="btn ghost sm" id="export-csv" href="#">Экспорт CSV</a>
             </div>
           </div>
+          <div id="leads-empty" class="admin-empty" hidden></div>
           <div id="leads-list" class="admin-leads-grid"></div>
           <div class="admin-pagination">
             <button class="btn ghost sm" type="button" id="leads-prev">Назад</button>
@@ -81,12 +92,13 @@
       <section id="tab-tenants" class="admin-panel" hidden>
         <div class="admin-card">
           <h2>Салоны на платформе</h2>
+          <p class="admin-hint">Подписка и быстрый переход в кабинет салона.</p>
           <div id="tenants-list" class="admin-table-wrap"></div>
         </div>
       </section>
     </main>
 
     <script src="/static/js/admin-tg-callback.js?v=1"></script>
-    <script type="module" src="/static/js/admin.js?v=2"></script>
+    <script type="module" src="/static/js/admin.js?v=3"></script>
   </body>
 </html>
