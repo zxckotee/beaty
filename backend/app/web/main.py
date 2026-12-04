@@ -100,7 +100,12 @@ CSP_TELEGRAM = (
 
 def _platform_public_site(request: Request) -> bool:
     path = request.url.path
-    return path in {"/", "/docs", "/admin", "/admin/"} or path.startswith("/legal/")
+    return (
+        path in {"/", "/docs", "/admin", "/admin/"}
+        or path.startswith("/legal/")
+        or path.startswith("/api/admin")
+        or path.startswith("/api/platform")
+    )
 
 
 def _telegram_miniapp_context(request: Request) -> bool:
