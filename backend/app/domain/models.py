@@ -98,6 +98,8 @@ class UserAccount(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     telegram_user_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
+    telegram_username: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -573,3 +575,67 @@ class NotificationTemplate(Base):
     body: Mapped[str] = mapped_column(Text, default="")
     parse_mode: Mapped[str] = mapped_column(String(16), default="HTML")
     photo_slots: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+
+
+class PlatformAdminUsername(Base):
+    __tablename__ = "platform_admin_username"
+
+    username: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DgisScrapeJob(Base):
+    __tablename__ = "dgis_scrape_job"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("user_account.id", ondelete="SET NULL"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(32), default="queued", index=True)
+    city_slugs: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    queries: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    rubrics_filter: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
+    max_pages_per_query: Mapped[int] = mapped_column(Integer, default=3)
+    delay_ms: Mapped[int] = mapped_column(Integer, default=1200)
+    firms_seen: Mapped[int] = mapped_column(Integer, default=0)
+    leads_saved: Mapped[int] = mapped_column(Integer, default=0)
+    skipped_has_site: Mapped[int] = mapped_column(Integer, default=0)
+    errors: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DgisLead(Base):
+    __tablename__ = "dgis_lead"
+    __table_args__ = (
+        Index("ix_dgis_lead_city_status", "city_slug", "pipeline_status"),
+        Index("ix_dgis_lead_has_site_status", "has_own_website", "pipeline_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    firm_id: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(512))
+    phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dgis_url: Mapped[str] = mapped_column(String(512))
+    city_slug: Mapped[str] = mapped_column(String(64), index=True)
+    rubrics: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    rating: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reviews_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    has_own_website: Mapped[bool] = mapped_column(Boolean, default=False)
+    website_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    website_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    pipeline_status: Mapped[str] = mapped_column(String(32), default="new")
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_job_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("dgis_scrape_job.id", ondelete="SET NULL"), nullable=True
+    )
+    matched_tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tenant.id", ondelete="SET NULL"), nullable=True
+    )
+    parsed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

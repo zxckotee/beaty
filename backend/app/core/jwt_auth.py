@@ -72,3 +72,29 @@ def decode_web_session_token(token: str) -> dict[str, object]:
     if payload.get("typ") != WEB_TOKEN_TYPE:
         raise ValueError("not a web session token")
     return payload
+
+
+ADMIN_TOKEN_TYPE = "admin"
+ADMIN_COOKIE_NAME = "ba_session"
+
+
+def create_admin_session_token(
+    *,
+    user_account_id: UUID,
+    name: str | None,
+    days: int,
+) -> str:
+    payload = {
+        "sub": str(user_account_id),
+        "typ": ADMIN_TOKEN_TYPE,
+        "name": name or "",
+        "exp": datetime.now(UTC) + timedelta(days=days),
+    }
+    return jwt.encode(payload, get_settings().jwt_secret, algorithm="HS256")
+
+
+def decode_admin_session_token(token: str) -> dict[str, object]:
+    payload = decode_access_token(token)
+    if payload.get("typ") != ADMIN_TOKEN_TYPE:
+        raise ValueError("not an admin session token")
+    return payload

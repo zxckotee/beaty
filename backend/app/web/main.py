@@ -48,6 +48,7 @@ from app.web.routes import (
     subscription,
     test_login,
 )
+from app.web.routes.admin import router as admin_router
 from app.web.uploads import media_root
 
 logger = logging.getLogger(__name__)
@@ -99,7 +100,7 @@ CSP_TELEGRAM = (
 
 def _platform_public_site(request: Request) -> bool:
     path = request.url.path
-    return path in {"/", "/docs"} or path.startswith("/legal/")
+    return path in {"/", "/docs", "/admin", "/admin/"} or path.startswith("/legal/")
 
 
 def _telegram_miniapp_context(request: Request) -> bool:
@@ -157,6 +158,7 @@ async def domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
 
 app.include_router(billing_webhook.router)
 app.include_router(site_root.router)
+app.include_router(admin_router)
 app.include_router(platform_auth.router)
 app.include_router(docs_api.platform_docs_router)
 app.include_router(docs_api.tenant_docs_router)
@@ -212,6 +214,12 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 def _index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/admin")
+@app.get("/admin/")
+async def admin_spa() -> FileResponse:
+    return FileResponse(STATIC_DIR / "admin.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/t/{tenant_public_id}")
