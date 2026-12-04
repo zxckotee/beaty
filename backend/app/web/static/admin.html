@@ -86,12 +86,7 @@
       </section>
     </main>
 
-    <script>
-      window.onAdminTelegramAuth = function (user) {
-        window.__adminPendingTg = user;
-        window.dispatchEvent(new CustomEvent('admin-tg-auth', { detail: user }));
-      };
-    </script>
-    <script type="module" src="/static/js/admin.js?v=1"></script>
+    <script src="/static/js/admin-tg-callback.js?v=1"></script>
+    <script type="module" src="/static/js/admin.js?v=2"></script>
   </body>
 </html>
