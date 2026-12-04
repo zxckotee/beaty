@@ -18,7 +18,7 @@ from app.domain.services.dgis_scraper.html_parse import (
     extract_firm_ids_from_search_html,
     firm_page_url,
     parse_firm_html,
-    search_url,
+    search_url_for_query,
 )
 
 logger = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ async def run_scrape_job(session: AsyncSession, job_id: uuid.UUID) -> None:
                         return
                     firm_ids: list[str] = []
                     for page in range(1, max_pages + 1):
-                        url = search_url(city, query, page)
+                        url = search_url_for_query(city, query, page)
                         try:
                             html = await fetch_url(client, url)
                         except DgisFetchError as exc:

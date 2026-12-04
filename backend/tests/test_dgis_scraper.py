@@ -1,10 +1,22 @@
 from pathlib import Path
 
 from app.domain.services.dgis_scraper.beauty import is_beauty_related
-from app.domain.services.dgis_scraper.html_parse import extract_firm_ids_from_search_html, parse_firm_html
+from app.domain.services.dgis_scraper.html_parse import (
+    extract_firm_ids_from_search_html,
+    parse_firm_html,
+    rubric_search_url,
+    search_url_for_query,
+)
 from app.domain.services.dgis_scraper.website import classify_website
 
 _FIXTURES = Path(__file__).resolve().parent / "fixtures" / "dgis"
+
+
+def test_rubric_search_url():
+    u = rubric_search_url("volgograd", "barbershopy", "110998")
+    assert "/volgograd/search/barbershopy/rubricId/110998" in u
+    u2 = search_url_for_query("volgograd", "барбершоп")
+    assert "rubricId/110998" in u2
 
 
 def test_extract_firm_ids_from_search():

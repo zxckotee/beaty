@@ -69,18 +69,38 @@ async def get_admin_dashboard_stats(session: AsyncSession) -> dict[str, Any]:
 async def probe_dgis_search() -> dict[str, Any]:
     """Quick live check that worker host can read 2GIS search HTML."""
     from app.domain.services.dgis_scraper.fetch import build_client, fetch_url
-    from app.domain.services.dgis_scraper.html_parse import extract_firm_ids_from_search_html, search_url
+    from app.domain.services.dgis_scraper.html_parse import (
+        extract_firm_ids_from_search_html,
+        rubric_search_url,
+        search_url_for_query,
+    )
 
-    url = search_url("krasnodar", "салон красоты")
+    # Сначала rubricId (как в браузере), затем текстовый запрос — что сработает на сервере.
+    probe_urls = [
+        rubric_search_url("volgograd", "barbershopy", "110998"),
+        search_url_for_query("krasnodar", "барбершоп"),
+        search_url_for_query("krasnodar", "салон красоты"),
+    ]
+    url = probe_urls[0]
+    errors: list[str] = []
     try:
         async with build_client() as client:
-            html = await fetch_url(client, url)
-        ids = extract_firm_ids_from_search_html(html)
+            for candidate in probe_urls:
+                url = candidate
+                html = await fetch_url(client, url)
+                ids = extract_firm_ids_from_search_html(html)
+                if ids:
+                    return {
+                        "ok": True,
+                        "firm_ids_sample": len(ids),
+                        "html_bytes": len(html),
+                        "probe_url": url,
+                    }
+                errors.append(f"{url}: 0 карточек ({len(html)} байт)")
         return {
-            "ok": len(ids) > 0,
-            "firm_ids_sample": len(ids),
-            "html_bytes": len(html),
-            "probe_url": url,
+            "ok": False,
+            "error": "; ".join(errors)[:500] or "пустая выдача",
+            "probe_url": probe_urls[-1],
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:500], "probe_url": url}
