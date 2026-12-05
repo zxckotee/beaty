@@ -29,18 +29,25 @@ async def get_leads(
     session: AsyncSession = Depends(get_session),
     city_slug: str | None = None,
     pipeline_status: str | None = Query(default=None, alias="status"),
-    has_own_website: bool | None = None,
+    has_own_website: bool | None = Query(default=None),
+    only_icp: bool = Query(
+        default=False,
+        description="If true, only leads without own website (ICP). Default: all rows in dgis_lead.",
+    ),
     has_phone: bool | None = None,
     job_id: uuid.UUID | None = None,
     q: str | None = None,
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
 ) -> dict[str, object]:
+    site_filter = has_own_website
+    if only_icp:
+        site_filter = False
     rows, total = await list_leads(
         session,
         city_slug=city_slug,
         pipeline_status=pipeline_status,
-        has_own_website=has_own_website,
+        has_own_website=site_filter,
         has_phone=has_phone,
         job_id=job_id,
         q=q,
@@ -77,16 +84,18 @@ async def export_leads_csv(
     session: AsyncSession = Depends(get_session),
     city_slug: str | None = None,
     pipeline_status: str | None = Query(default=None, alias="status"),
-    has_own_website: bool | None = None,
+    has_own_website: bool | None = Query(default=None),
+    only_icp: bool = Query(default=False),
     has_phone: bool | None = None,
     job_id: uuid.UUID | None = None,
     q: str | None = None,
 ) -> Response:
+    site_filter = False if only_icp else has_own_website
     rows, _ = await list_leads(
         session,
         city_slug=city_slug,
         pipeline_status=pipeline_status,
-        has_own_website=has_own_website,
+        has_own_website=site_filter,
         has_phone=has_phone,
         job_id=job_id,
         q=q,

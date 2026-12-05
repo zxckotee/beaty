@@ -52,6 +52,7 @@ let state = {
   leadsOffset: 0,
   leadsLimit: 24,
   leadsTotal: 0,
+  jobFilterId: null,
 };
 
 const loginSec = document.getElementById('admin-login');
@@ -101,12 +102,20 @@ function renderStats(s) {
     ['tenants_total', 'Салонов'],
   ];
   strip.replaceChildren(
-    ...cards.map(([key, lbl]) =>
-      el('div', { class: 'stat-card' }, [
+    ...cards.map(([key, lbl]) => {
+      const card = el('div', { class: 'stat-card' }, [
         el('div', { class: 'val', text: String(s[key] ?? 0) }),
         el('div', { class: 'lbl', text: lbl }),
-      ])
-    )
+      ]);
+      if (key === 'leads_no_site') {
+        card.classList.add('clickable');
+        card.title = 'Прокрутить к списку лидов';
+        card.addEventListener('click', () => {
+          document.querySelector('.admin-leads-card')?.scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+      return card;
+    })
   );
 }
 
@@ -117,9 +126,7 @@ async function loadProbe() {
     banner.hidden = false;
     if (p.ok) {
       banner.className = 'admin-probe ok';
-      banner.textContent = `Связь с 2ГИС OK: в тестовой выдаче ${p.firm_ids_sample} карточек (${Math.round(
-        (p.html_bytes || 0) / 1024
-      )} КБ HTML).`;
+      banner.textContent = `Связь с 2ГИС OK: тестовая поисковая выдача содержит ${p.firm_ids_sample} ссылок на фирмы (это не лиды в базе, только проверка сети).`;
     } else {
       banner.className = 'admin-probe bad';
       banner.textContent = `2ГИС недоступен с сервера: ${p.error || 'пустая выдача'}. Воркер не сможет собрать лиды, пока не откроете egress на 2gis.ru.`;
@@ -247,8 +254,8 @@ async function loadJobs() {
         el('span', { class: `job-status ${j.status}`, text: statusRu }),
       ]);
       const metrics = el('div', { class: 'job-metrics' }, [
-        jobMetric(j.leads_saved, 'лиды'),
-        jobMetric(j.firms_seen, 'карточек'),
+        jobMetric(j.leads_saved, 'в базу'),
+        jobMetric(j.firms_seen, 'в 2ГИС'),
         jobMetric(j.skipped_has_site, 'с сайтом'),
         jobMetric(j.errors, 'ошибки'),
       ]);
@@ -256,23 +263,43 @@ async function loadJobs() {
       if (j.error_message) {
         parts.push(el('p', { class: 'job-note', text: j.error_message }));
       }
-      const cancelBtn =
-        j.status === 'queued' || j.status === 'running'
-          ? el(
-              'button',
-              {
-                class: 'btn ghost sm',
-                type: 'button',
-                style: 'margin-top:8px',
-                onclick: async () => {
-                  await api(`/scrape-jobs/${j.id}/cancel`, { method: 'POST' });
-                  await refreshDashboard();
-                },
+      const actions = el('div', { class: 'job-card-actions' });
+      if (j.leads_saved > 0) {
+        actions.append(
+          el(
+            'button',
+            {
+              class: 'btn ghost sm',
+              type: 'button',
+              onclick: () => {
+                state.jobFilterId = j.id;
+                state.leadsOffset = 0;
+                updateJobFilterHint();
+                loadLeads();
+                document.querySelector('.admin-leads-card')?.scrollIntoView({ behavior: 'smooth' });
               },
-              ['Отменить']
-            )
-          : null;
-      if (cancelBtn) parts.push(cancelBtn);
+            },
+            [`Показать ${j.leads_saved} лидов`]
+          )
+        );
+      }
+      if (j.status === 'queued' || j.status === 'running') {
+        actions.append(
+          el(
+            'button',
+            {
+              class: 'btn ghost sm',
+              type: 'button',
+              onclick: async () => {
+                await api(`/scrape-jobs/${j.id}/cancel`, { method: 'POST' });
+                await refreshDashboard();
+              },
+            },
+            ['Отменить']
+          )
+        );
+      }
+      if (actions.childElementCount) parts.push(actions);
       return el('div', { class: 'job-card' }, parts);
     })
   );
@@ -288,8 +315,35 @@ function leadFiltersQuery() {
   if (city) params.set('city_slug', city);
   if (status) params.set('status', status);
   if (q) params.set('q', q);
-  params.set('has_own_website', 'false');
+  if (state.jobFilterId) params.set('job_id', state.jobFilterId);
   return params;
+}
+
+function updateJobFilterHint() {
+  const hint = document.getElementById('leads-filter-hint');
+  if (!state.jobFilterId) {
+    hint.hidden = true;
+    hint.replaceChildren();
+    return;
+  }
+  hint.hidden = false;
+  hint.replaceChildren(
+    'Фильтр: только лиды из выбранного задания. ',
+    el(
+      'button',
+      {
+        class: 'btn ghost sm',
+        type: 'button',
+        onclick: () => {
+          state.jobFilterId = null;
+          state.leadsOffset = 0;
+          updateJobFilterHint();
+          loadLeads();
+        },
+      },
+      ['Сбросить']
+    )
+  );
 }
 
 function renderLeadsEmpty(total) {
@@ -308,7 +362,9 @@ function renderLeadsEmpty(total) {
     hint =
       'Последнее задание не получило карточек из 2ГИС — с сервера нет доступа к сайту или сработала защита. Смотрите баннер «Связь с 2ГИС» сверху.';
   } else if (lj && lj.status === 'completed' && lj.leads_saved === 0 && lj.firms_seen > 0) {
-    hint = `В последнем прогоне просмотрено ${lj.firms_seen} карточек, но все с сайтом или агрегатором. Попробуйте другой город или увеличьте число страниц.`;
+    hint = `В 2ГИС открыто ${lj.firms_seen} карточек, но в базу не попало ни одной (у всех свой сайт / агрегатор). Это не баг списка — лидов просто нет. Попробуйте барбершоп/маникюр или другой город.`;
+  } else if (lj && lj.leads_saved > 0) {
+    hint = `В последнем задании сохранено ${lj.leads_saved} лидов — нажмите «Показать N лидов» в карточке задания справа.`;
   }
   box.replaceChildren(
     el('div', { class: 'icon', text: '◎' }),
@@ -321,6 +377,7 @@ async function loadLeads() {
   const params = leadFiltersQuery();
   const data = await api(`/leads?${params}`);
   state.leadsTotal = data.total || 0;
+  document.getElementById('leads-header-count').textContent = String(state.leadsTotal);
   renderLeadsEmpty(state.leadsTotal);
   if (!state.leadsTotal) {
     document.getElementById('leads-page-info').textContent = '0 из 0';
@@ -330,7 +387,7 @@ async function loadLeads() {
   const cityName = (slug) => state.cities.find((c) => c.slug === slug)?.name || slug;
   list.replaceChildren(
     ...(data.items || []).map((lead) => {
-      const statusSel = el('select', { class: 'input sm' });
+      const statusSel = el('select', { class: 'input select sm' });
       for (const s of ['new', 'review', 'contacted', 'rejected', 'converted']) {
         statusSel.append(el('option', { value: s }, [STATUS_RU[s] || s]));
       }

@@ -8,7 +8,8 @@
     <title>Beaty — админка платформы</title>
     <link rel="icon" type="image/png" href="/static/img/beaty-logo.png?v=4" />
     <link rel="stylesheet" href="/static/css/platform.css?v=10" />
-    <link rel="stylesheet" href="/static/css/admin.css?v=3" />
+    <link rel="stylesheet" href="/static/css/app.css?v=17" />
+    <link rel="stylesheet" href="/static/css/admin.css?v=4" />
   </head>
   <body class="admin-body">
     <div class="admin-bg" aria-hidden="true"></div>
@@ -62,13 +63,19 @@
         <div class="admin-card admin-leads-card">
           <div class="admin-leads-toolbar">
             <div>
-              <h2>Лиды без своего сайта</h2>
-              <p class="admin-hint">Название, телефон, адрес и ссылка на 2ГИС — всё для холодного аутрича.</p>
+              <h2 class="admin-leads-title">
+                Лиды в базе
+                <span id="leads-header-count" class="admin-count-badge">0</span>
+              </h2>
+              <p class="admin-hint">
+                Это <strong>сохранённые</strong> салоны без своего сайта. Число «просмотрено в 2ГИС» в задании — не то же самое.
+              </p>
+              <p id="leads-filter-hint" class="admin-filter-hint" hidden></p>
             </div>
             <div class="admin-row admin-filters">
               <input class="input" id="lead-search" type="search" placeholder="Поиск по названию или адресу…" />
-              <select class="input sm" id="filter-city"><option value="">Все города</option></select>
-              <select class="input sm" id="filter-status">
+              <select class="input select sm" id="filter-city"><option value="">Все города</option></select>
+              <select class="input select sm" id="filter-status">
                 <option value="">Все статусы</option>
                 <option value="new">Новый</option>
                 <option value="review">На проверке</option>
@@ -99,6 +106,6 @@
     </main>
 
     <script src="/static/js/admin-tg-callback.js?v=1"></script>
-    <script type="module" src="/static/js/admin.js?v=3"></script>
+    <script type="module" src="/static/js/admin.js?v=4"></script>
   </body>
 </html>
