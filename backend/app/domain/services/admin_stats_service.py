@@ -67,19 +67,17 @@ async def get_admin_dashboard_stats(session: AsyncSession) -> dict[str, Any]:
 
 
 async def probe_dgis_search() -> dict[str, Any]:
-    """Quick live check that worker host can read 2GIS search HTML."""
-    from app.domain.services.dgis_scraper.fetch import build_client, fetch_url
-    from app.domain.services.dgis_scraper.html_parse import (
-        extract_firm_ids_from_search_html,
-        rubric_search_url,
+    """Quick live check that worker host can read Yandex Maps search HTML."""
+    from app.domain.services.yandex_scraper.fetch import build_client, fetch_url
+    from app.domain.services.yandex_scraper.html_parse import (
+        extract_org_ids_from_search_html,
         search_url_for_query,
     )
 
-    # Сначала rubricId (как в браузере), затем текстовый запрос — что сработает на сервере.
     probe_urls = [
-        rubric_search_url("volgograd", "barbershopy", "110998"),
         search_url_for_query("krasnodar", "барбершоп"),
         search_url_for_query("krasnodar", "салон красоты"),
+        search_url_for_query("volgograd", "барбершоп"),
     ]
     url = probe_urls[0]
     errors: list[str] = []
@@ -88,7 +86,7 @@ async def probe_dgis_search() -> dict[str, Any]:
             for candidate in probe_urls:
                 url = candidate
                 html = await fetch_url(client, url)
-                ids = extract_firm_ids_from_search_html(html)
+                ids = extract_org_ids_from_search_html(html)
                 if ids:
                     return {
                         "ok": True,
