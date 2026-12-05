@@ -463,3 +463,78 @@
 .input.sm {
   max-width: 130px;
 }
+
+/* Формы: база из app.css, донастройка под админку */
+.admin-body .btn.primary {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 85%, #fff), var(--accent));
+  color: #1a1408;
+  font-weight: 650;
+  border: none;
+}
+
+.admin-body .btn.ghost {
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--glass-bg) 80%, transparent);
+}
+
+.admin-body .admin-filters .input,
+.admin-body .admin-filters select {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.admin-leads-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-count-badge {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(212, 175, 95, 0.18);
+  color: #e8d5a8;
+}
+
+.admin-filter-hint {
+  font-size: 0.82rem;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(212, 175, 95, 0.08);
+  border: 1px solid rgba(212, 175, 95, 0.2);
+  margin: 0;
+}
+
+.admin-filter-hint button {
+  margin-left: 8px;
+}
+
+.lead-card select.input,
+.lead-card textarea.input {
+  width: 100%;
+}
+
+.job-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.admin-body code {
+  font-size: 0.85em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.stat-card.clickable {
+  cursor: pointer;
+}
+
+.stat-card.clickable:hover {
+  border-color: rgba(212, 175, 95, 0.35);
+}
