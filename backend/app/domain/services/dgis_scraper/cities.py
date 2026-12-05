@@ -30,3 +30,15 @@ BEAUTY_QUERY_PRESETS: list[str] = [
     "спа салон",
     "эпиляция",
 ]
+
+# Канонические выдачи 2ГИС: /{city}/search/{latin}/rubricId/{id}
+# Пример: .../volgograd/search/barbershopy/rubricId/110998/firm/70000001068708344/...
+QUERY_RUBRIC_MAP: dict[str, tuple[str, str]] = {
+    "барбершоп": ("barbershopy", "110998"),
+    "маникюр": ("manikyur", "5603"),
+    "педикюр": ("pedikyur", "5603"),
+}
+
+
+def normalize_query_key(query: str) -> str:
+    return " ".join(str(query or "").strip().lower().split())
