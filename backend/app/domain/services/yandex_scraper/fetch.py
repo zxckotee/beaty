@@ -1,4 +1,4 @@
-"""HTTP fetch for 2GIS public pages."""
+"""HTTP fetch for Yandex Maps public pages."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ logger = logging.getLogger(__name__)
 
 _USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
 
-class DgisFetchError(Exception):
+class MapsFetchError(Exception):
     def __init__(self, message: str, *, status: int | None = None) -> None:
         super().__init__(message)
         self.status = status
@@ -28,18 +28,18 @@ async def fetch_url(client: httpx.AsyncClient, url: str, *, retries: int = 2) ->
             resp = await client.get(url, follow_redirects=True)
             if resp.status_code == 429:
                 await asyncio.sleep(2.0 * (attempt + 1))
-                last_exc = DgisFetchError("rate limited", status=429)
+                last_exc = MapsFetchError("rate limited", status=429)
                 continue
             if resp.status_code in (403, 503):
-                raise DgisFetchError(f"HTTP {resp.status_code}", status=resp.status_code)
+                raise MapsFetchError(f"HTTP {resp.status_code}", status=resp.status_code)
             resp.raise_for_status()
             return resp.text
         except httpx.HTTPError as exc:
             last_exc = exc
             await asyncio.sleep(1.0 * (attempt + 1))
-    if isinstance(last_exc, DgisFetchError):
+    if isinstance(last_exc, MapsFetchError):
         raise last_exc
-    raise DgisFetchError(str(last_exc or "fetch failed"))
+    raise MapsFetchError(str(last_exc or "fetch failed"))
 
 
 def build_client() -> httpx.AsyncClient:

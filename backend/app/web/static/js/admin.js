@@ -126,10 +126,10 @@ async function loadProbe() {
     banner.hidden = false;
     if (p.ok) {
       banner.className = 'admin-probe ok';
-      banner.textContent = `Связь с 2ГИС OK: тестовая поисковая выдача содержит ${p.firm_ids_sample} ссылок на фирмы (это не лиды в базе, только проверка сети).`;
+      banner.textContent = `Связь с Яндекс Картами OK: тестовая поисковая выдача содержит ${p.firm_ids_sample} организаций (это не лиды в базе, только проверка сети).`;
     } else {
       banner.className = 'admin-probe bad';
-      banner.textContent = `2ГИС недоступен с сервера: ${p.error || 'пустая выдача'}. Воркер не сможет собрать лиды, пока не откроете egress на 2gis.ru.`;
+      banner.textContent = `Яндекс Карты недоступны с сервера: ${p.error || 'пустая выдача'}. Воркер не сможет собрать лиды, пока не откроете egress на yandex.ru/maps.`;
     }
   } catch {
     banner.hidden = true;
@@ -255,7 +255,7 @@ async function loadJobs() {
       ]);
       const metrics = el('div', { class: 'job-metrics' }, [
         jobMetric(j.leads_saved, 'в базу'),
-        jobMetric(j.firms_seen, 'в 2ГИС'),
+        jobMetric(j.firms_seen, 'в Картах'),
         jobMetric(j.skipped_has_site, 'с сайтом'),
         jobMetric(j.errors, 'ошибки'),
       ]);
@@ -360,9 +360,9 @@ function renderLeadsEmpty(total) {
     'Запустите парсер и выберите 1–2 города и несколько запросов («салон красоты», «маникюр»). Лиды появятся после завершения задания воркером (~1–3 мин).';
   if (lj && lj.status === 'completed' && lj.firms_seen === 0) {
     hint =
-      'Последнее задание не получило карточек из 2ГИС — с сервера нет доступа к сайту или сработала защита. Смотрите баннер «Связь с 2ГИС» сверху.';
+      'Последнее задание не получило карточек из Яндекс Карт — с сервера нет доступа к сайту или сработала защита. Смотрите баннер связи с Картами сверху.';
   } else if (lj && lj.status === 'completed' && lj.leads_saved === 0 && lj.firms_seen > 0) {
-    hint = `В 2ГИС открыто ${lj.firms_seen} карточек, но в базу не попало ни одной (у всех свой сайт / агрегатор). Это не баг списка — лидов просто нет. Попробуйте барбершоп/маникюр или другой город.`;
+    hint = `В Картах открыто ${lj.firms_seen} карточек, но в базу не попало ни одной (у всех свой сайт / агрегатор). Это не баг списка — лидов просто нет. Попробуйте барбершоп/маникюр или другой город.`;
   } else if (lj && lj.leads_saved > 0) {
     hint = `В последнем задании сохранено ${lj.leads_saved} лидов — нажмите «Показать N лидов» в карточке задания справа.`;
   }
@@ -405,7 +405,7 @@ async function loadLeads() {
       });
       const phoneEl = lead.phone
         ? el('a', { class: 'lead-phone', href: `tel:${lead.phone}`, text: lead.phone })
-        : el('div', { class: 'lead-phone missing', text: 'Телефон не указан в 2ГИС' });
+        : el('div', { class: 'lead-phone missing', text: 'Телефон не указан в Картах' });
       return el('article', { class: 'lead-card' }, [
         el('div', { class: 'lead-top' }, [
           el('span', { class: 'lead-badge', text: 'без сайта' }),
@@ -417,7 +417,7 @@ async function loadLeads() {
         el(
           'a',
           { class: 'lead-link', href: lead.dgis_url, target: '_blank', rel: 'noopener' },
-          ['Открыть в 2ГИС →']
+          ['Открыть в Яндекс Картах →']
         ),
         statusSel,
         notes,

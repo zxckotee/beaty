@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.content.user_guide import PLATFORM_BOT_USERNAME
 from app.core.db import get_session
 from app.domain.services.admin_stats_service import get_admin_dashboard_stats, probe_dgis_search
-from app.domain.services.dgis_scraper.cities import BEAUTY_QUERY_PRESETS, CITY_CATALOG
+from app.domain.services.yandex_scraper.cities import BEAUTY_QUERY_PRESETS, CITY_CATALOG
 from app.web.admin_deps import AdminContext, require_platform_admin
 
 router = APIRouter(tags=["admin-meta"])

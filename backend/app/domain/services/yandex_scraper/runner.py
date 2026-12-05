@@ -1,4 +1,4 @@
-"""Execute a dgis_scrape_job (worker entry)."""
+"""Execute a dgis_scrape_job via Yandex Maps HTML (worker entry)."""
 
 from __future__ import annotations
 
@@ -13,11 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.models import DgisScrapeJob
 from app.domain.services.dgis_lead_service import LeadUpsertPayload, upsert_lead
 from app.domain.services.dgis_scraper.beauty import is_beauty_related
-from app.domain.services.dgis_scraper.fetch import DgisFetchError, build_client, fetch_url
-from app.domain.services.dgis_scraper.html_parse import (
-    extract_firm_ids_from_search_html,
-    firm_page_url,
-    parse_firm_html,
+from app.domain.services.yandex_scraper.cities import region_id_for_slug
+from app.domain.services.yandex_scraper.fetch import MapsFetchError, build_client, fetch_url
+from app.domain.services.yandex_scraper.html_parse import (
+    extract_org_ids_from_search_html,
+    org_page_url,
+    parse_org_html,
     search_url_for_query,
 )
 
@@ -43,46 +44,50 @@ async def run_scrape_job(session: AsyncSession, job_id: uuid.UUID) -> None:
     try:
         async with build_client() as client:
             for city in cities:
+                if region_id_for_slug(city) is None:
+                    job.errors += 1
+                    logger.warning("unknown city slug for Yandex Maps: %s", city)
+                    continue
                 if await _job_cancelled(session, job_id):
                     return
                 for query in queries:
                     if await _job_cancelled(session, job_id):
                         return
-                    firm_ids: list[str] = []
+                    org_ids: list[str] = []
                     for page in range(1, max_pages + 1):
                         url = search_url_for_query(city, query, page)
                         try:
                             html = await fetch_url(client, url)
-                        except DgisFetchError as exc:
+                        except MapsFetchError as exc:
                             job.errors += 1
                             if exc.status in (403, 429):
                                 raise
                             logger.warning("search fetch failed %s: %s", url, exc)
                             break
-                        page_ids = extract_firm_ids_from_search_html(html)
+                        page_ids = extract_org_ids_from_search_html(html)
                         if not page_ids:
                             break
-                        firm_ids.extend(page_ids)
+                        org_ids.extend(page_ids)
                         await asyncio.sleep(delay_sec)
 
                     seen: set[str] = set()
-                    for firm_id in firm_ids:
-                        if firm_id in seen:
+                    for org_id in org_ids:
+                        if org_id in seen:
                             continue
-                        seen.add(firm_id)
+                        seen.add(org_id)
                         if await _job_cancelled(session, job_id):
                             return
                         job.firms_seen += 1
-                        f_url = firm_page_url(city, firm_id)
+                        f_url = org_page_url(org_id)
                         try:
                             html = await fetch_url(client, f_url)
-                        except DgisFetchError:
+                        except MapsFetchError:
                             job.errors += 1
                             await session.commit()
                             await asyncio.sleep(delay_sec)
                             continue
 
-                        card = parse_firm_html(html, city_slug=city, firm_id=firm_id)
+                        card = parse_org_html(html, city_slug=city, org_id=org_id)
                         if not is_beauty_related(card.rubrics, card.name):
                             await session.commit()
                             await asyncio.sleep(delay_sec)
@@ -122,9 +127,9 @@ async def run_scrape_job(session: AsyncSession, job_id: uuid.UUID) -> None:
             job.finished_at = datetime.now(UTC)
             if job.firms_seen == 0 and not job.error_message:
                 job.error_message = (
-                    "Карточки в выдаче не найдены: 2ГИС не отдал HTML с фирмами "
+                    "Карточки в выдаче не найдены: Яндекс Карты не отдали HTML с организациями "
                     "(блокировка IP, капча или недоступность с сервера). "
-                    "Проверьте egress воркера и повторите с большей паузой."
+                    "Проверьте egress воркера на yandex.ru/maps и повторите с большей паузой."
                 )
             elif job.firms_seen > 0 and job.leads_saved == 0 and not job.error_message:
                 job.error_message = (

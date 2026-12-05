@@ -1,4 +1,4 @@
-"""Poll and run queued 2GIS scrape jobs."""
+"""Poll and run queued Yandex Maps scrape jobs (dgis_scrape_job table)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.core.db import SessionLocal
 from app.domain.models import DgisScrapeJob
-from app.domain.services.dgis_scraper.runner import run_scrape_job
+from app.domain.services.yandex_scraper.runner import run_scrape_job
 
 logger = logging.getLogger(__name__)
 
